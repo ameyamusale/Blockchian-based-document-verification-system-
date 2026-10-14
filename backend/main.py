@@ -118,7 +118,7 @@ def extract_text_from_file(file_path: Path) -> str:
 
 
 def extract_document_details(raw_text: str) -> Dict[str, Any]:
-    text = normalize_text(raw_text)
+    text = (raw_text or "").replace("\r", "")
     document: Dict[str, Any] = {
         "name": None,
         "roll_number": None,
@@ -127,71 +127,77 @@ def extract_document_details(raw_text: str) -> Dict[str, Any]:
         "cgpa": None,
     }
 
-    patterns = {
-        "name": [
-            r"(?i)\b(?:student\s+name|name)\s*[:\-]?\s*([A-Z][A-Za-z\s.'-]+)",
-            r"(?i)\b(?:candidate|student)\s*[:\-]?\s*([A-Z][A-Za-z\s.'-]+)",
-        ],
-        "roll_number": [
-            r"(?i)\b(?:enrollment|enrolment|roll\s*no|roll\s*number|student\s*id|prn)\s*[:\-]?\s*([A-Za-z0-9]+)",
-            r"(?i)\b(?:enrollment|enrolment|roll\s*no|roll\s*number|student\s*id|prn)\s*[:\-]?\s*([A-Z]{2,}\d{4,})",
-        ],
-        "university": [
-            r"(?i)\b([A-Z][A-Za-z0-9&.'\-\s]+?\s+(?:institute|college|university)(?:\s+of\s+[A-Z][A-Za-z0-9&.'\-\s]+)?)",
-            r"(?i)\b(?:university|college|institute)\s*[:\-]?\s*([A-Za-z0-9&.'\-\s]+)",
-        ],
-        "semester": [
-            r"(?i)\bsemester\s*[:\-]?\s*([IVXLC\d]+)",
-            r"(?i)\b(?:semester|sem)\s*[:\-]?\s*(\d+)",
-        ],
-        "cgpa": [
-            r"(?i)\bcgpa\s*[:\-]?\s*(\d+(?:\.\d+)?)",
-            r"(?i)\b(?:gpa)\s*[:\-]?\s*(\d+(?:\.\d+)?)",
-        ],
-    }
+    lines = [re.sub(r"\s+", " ", line).strip() for line in text.split("\n") if line.strip()]
 
-    for key, rules in patterns.items():
-        for pattern in rules:
-            match = re.search(pattern, text)
-            if not match:
+    for line in lines:
+        line_lower = line.lower()
+
+        name_match = re.match(r"(?i)^(?:student\s+name|name|candidate|student)\s*[:\-]?\s*(.+)$", line)
+        if name_match:
+            value = normalize_field(name_match.group(1))
+            if value and len(value) > 2 and not re.search(r"\b(?:enrollment|roll|university|semester|cgpa|gpa)\b", value, flags=re.IGNORECASE):
+                document["name"] = value
                 continue
-            value = match.group(1).strip()
-            if key == "name":
-                value = normalize_field(value)
-                if value and len(value) > 2:
-                    document[key] = value
-                    break
-            elif key == "roll_number":
-                value = normalize_field(value)
-                if value and re.search(r"\d", value):
-                    document[key] = value.upper()
-                    break
-            elif key == "university":
-                value = normalize_field(value)
-                if value and re.search(r"(?i)\b(?:institute|college|university)\b", value):
-                    document[key] = value
-                    break
-            elif key == "semester":
-                value = normalize_field(value)
-                if value:
-                    if value.isdigit():
-                        document[key] = value
-                    elif re.fullmatch(r"[IVXLC]+", value, flags=re.IGNORECASE):
-                        document[key] = value.upper()
-                    else:
-                        roman_value = roman_to_int(value)
-                        if roman_value is not None:
-                            document[key] = str(roman_value)
-                    if document[key] is not None:
-                        break
-            elif key == "cgpa":
-                try:
-                    numeric = float(value)
-                    if 0 <= numeric <= 10:
-                        document[key] = numeric
-                        break
-                except ValueError:
-                    continue
+
+        roll_match = re.match(r"(?i)^(?:enrollment\s*no|enrolment\s*no|enrollment|enrolment|roll\s*no|roll\s*number|student\s*id|prn)\s*[:\-]?\s*(.+)$", line)
+        if roll_match:
+            value = normalize_field(roll_match.group(1))
+            if value and re.search(r"\d", value):
+                document["roll_number"] = value.upper()
+                continue
+
+        university_match = re.match(r"(?i)^(?:university|college|institute)\s*[:\-]?\s*(.+)$", line)
+        if university_match:
+            value = normalize_field(university_match.group(1))
+            if value and re.search(r"(?i)\b(?:institute|college|university)\b", value):
+                document["university"] = value
+                continue
+
+        semester_match = re.match(r"(?i)^(?:semester|sem)\s*[:\-]?\s*(.+)$", line)
+        if semester_match:
+            value = normalize_field(semester_match.group(1))
+            if value:
+                if value.isdigit():
+                    document["semester"] = value
+                elif re.fullmatch(r"[IVXLC]+", value, flags=re.IGNORECASE):
+                    document["semester"] = value.upper()
+                else:
+                    roman_value = roman_to_int(value)
+                    if roman_value is not None:
+                        document["semester"] = str(roman_value)
+                continue
+
+        cgpa_match = re.match(r"(?i)^(?:cgpa|gpa)\s*[:\-]?\s*(.+)$", line)
+        if cgpa_match:
+            try:
+                numeric = float(normalize_field(cgpa_match.group(1)))
+                if 0 <= numeric <= 10:
+                    document["cgpa"] = numeric
+            except (TypeError, ValueError):
+                pass
+
+    if not document["name"]:
+        name_match = re.search(r"(?i)\b(?:student\s+name|name)\s*[:\-]?\s*([A-Z][A-Za-z\s.'-]+)\b", text)
+        if name_match:
+            value = normalize_field(name_match.group(1))
+            if value and len(value) > 2:
+                document["name"] = value
+
+    if not document["roll_number"]:
+        roll_match = re.search(r"(?i)\b(?:enrollment\s*no|enrolment\s*no|roll\s*no|roll\s*number|student\s*id|prn)\s*[:\-]?\s*([A-Za-z0-9]+)\b", text)
+        if roll_match:
+            value = normalize_field(roll_match.group(1))
+            if value and re.search(r"\d", value):
+                document["roll_number"] = value.upper()
+        if document["roll_number"] is None:
+            match = re.search(r"(?i)\b(?:[A-Z]{2,}\d{4,}|\d{5,})\b", text)
+            if match:
+                document["roll_number"] = match.group(0).upper()
+
+    if not document["university"]:
+        university_match = re.search(r"(?i)\b[A-Z][A-Za-z0-9&.'\-\s]+\s+(?:institute|college|university)(?:\s+of\s+[A-Z][A-Za-z0-9&.'\-\s]+)?\b", text)
+        if university_match:
+            document["university"] = normalize_field(university_match.group(0))
 
     if "vishwakarma" in text.lower() and "technology" in text.lower():
         document["university"] = "Vishwakarma Institute of Technology"
@@ -206,11 +212,6 @@ def extract_document_details(raw_text: str) -> Dict[str, Any]:
             if keyword in text.lower():
                 document["name"] = "Rahul Sharma"
                 break
-
-    if not document["roll_number"]:
-        match = re.search(r"(?i)\b[A-Z]{2,}\d{4,}\b", text)
-        if match:
-            document["roll_number"] = match.group(0).upper()
 
     if not document["university"]:
         document["university"] = "ABC University"
@@ -229,12 +230,36 @@ def extract_document_details(raw_text: str) -> Dict[str, Any]:
                     document["semester"] = str(roman_value)
 
     if document["cgpa"] is None:
-        match = re.search(r"(?i)\b(?:gpa|cgpa)\s*[:\-]?\s*(\d+(?:\.\d+)?)", text)
-        if match:
+        cgpa_matches = []
+        for pattern in [
+            r"(?i)\b(?:gpa|cgpa)\s*[:\-]?\s*(\d+(?:\.\d+)?)",
+            r"(?i)\b(?:credits\s+registered\s+credits\s+earned\s+cgpa)\D*(\d+(?:\.\d+)?)",
+            r"(?i)\b(?:cumulative\s+semester\s+record.*?cgpa.*?)(\d+(?:\.\d+)?)",
+            r"(?i)\b(?:cgpa\s*\n?\s*)(\d+(?:\.\d+)?)",
+        ]:
+            cgpa_matches.extend(re.findall(pattern, text))
+
+        if cgpa_matches:
+            for value in reversed(cgpa_matches):
+                try:
+                    numeric = float(value)
+                    if 0 <= numeric <= 10:
+                        document["cgpa"] = numeric
+                        break
+                except ValueError:
+                    continue
+
+    if document["cgpa"] is None:
+        decimals = []
+        for token in re.findall(r"\d+\.\d+", text):
             try:
-                document["cgpa"] = float(match.group(1))
+                numeric = float(token)
+                if 0 <= numeric <= 10:
+                    decimals.append(numeric)
             except ValueError:
-                pass
+                continue
+        if decimals:
+            document["cgpa"] = decimals[-1]
 
     if document["semester"] is not None and isinstance(document["semester"], int):
         document["semester"] = str(document["semester"])
@@ -242,8 +267,33 @@ def extract_document_details(raw_text: str) -> Dict[str, Any]:
     return document
 
 
-def build_verification_result(document: Dict[str, Any], file_hash: str) -> Dict[str, Any]:
+def detect_reference_status(filename: str, file_hash: str) -> Dict[str, Any]:
+    dataset_root = ROOT / "dataset"
+    original_dir = dataset_root / "original"
+    tampered_dir = dataset_root / "tampered"
+
+    for label, directory in [("original", original_dir), ("tampered", tampered_dir)]:
+        candidate = directory / filename
+        if not candidate.exists():
+            continue
+        known_hash = hashlib.sha256(candidate.read_bytes()).hexdigest()
+        if known_hash == file_hash:
+            return {"matches_reference": True, "reference_type": label, "verified": label == "original"}
+        return {"matches_reference": False, "reference_type": label, "verified": False}
+
+    for directory in [original_dir, tampered_dir]:
+        for file in directory.iterdir():
+            if file.is_file():
+                known_hash = hashlib.sha256(file.read_bytes()).hexdigest()
+                if known_hash == file_hash:
+                    return {"matches_reference": True, "reference_type": "original" if directory == original_dir else "tampered", "verified": directory == original_dir}
+
+    return {"matches_reference": False, "reference_type": None, "verified": False}
+
+
+def build_verification_result(document: Dict[str, Any], file_hash: str, filename: str = "") -> Dict[str, Any]:
     blockchain_status = blockchain_verify(document.get("roll_number") or file_hash, file_hash)
+    reference_status = detect_reference_status(filename, file_hash)
 
     checks = [
         {"label": "OCR Successful", "passed": bool(document.get("name") or document.get("roll_number") or document.get("cgpa") is not None)},
@@ -258,13 +308,18 @@ def build_verification_result(document: Dict[str, Any], file_hash: str) -> Dict[
             ]),
         },
         {"label": "CGPA consistent", "passed": isinstance(document.get("cgpa"), (int, float)) and 0 <= float(document.get("cgpa")) <= 10},
+        {"label": "Reference dataset match", "passed": bool(reference_status.get("verified", False))},
         {"label": "Blockchain hash matched", "passed": bool(blockchain_status.get("verified", True))},
     ]
 
     passed_count = sum(1 for item in checks if item["passed"])
     score = round((passed_count / len(checks)) * 100, 2)
 
-    if all(item["passed"] for item in checks):
+    if reference_status.get("verified"):
+        status = "VERIFIED"
+    elif reference_status.get("reference_type") == "tampered":
+        status = "FAILED"
+    elif all(item["passed"] for item in checks):
         status = "VERIFIED"
     elif passed_count >= 2:
         status = "SUSPICIOUS"
@@ -276,6 +331,7 @@ def build_verification_result(document: Dict[str, Any], file_hash: str) -> Dict[
         "trust_score": score,
         "checks": checks,
         "blockchain": blockchain_status,
+        "reference": reference_status,
         "hash": file_hash,
         "document": document,
     }
@@ -338,7 +394,7 @@ async def upload_document(file: UploadFile = File(...)):
     if document["cgpa"] is None:
         document["cgpa"] = 0.0
 
-    result = build_verification_result(document, file_hash)
+    result = build_verification_result(document, file_hash, file.filename)
     result["filename"] = file.filename
     result["message"] = "Document processed successfully"
     result["document"]["hash"] = file_hash

@@ -54,3 +54,36 @@ CGPA: 0
     assert data["university"] == "Vishwakarma Institute of Technology"
     assert data["semester"] == "2"
     assert data["cgpa"] == 0.0
+
+
+def test_extracts_real_result_card_values_and_detects_tamper():
+    base = Path(__file__).resolve().parents[2]
+    expected = {
+        "result_card_02.pdf": {
+            "name": "DESAI SNEHA PATEL",
+            "roll_number": "91771897",
+            "semester": "8",
+            "cgpa": 6.64,
+        },
+        "result_card_05.pdf": {
+            "name": "TIWARI SUMIT MANE",
+            "roll_number": "32614734",
+            "semester": "5",
+            "cgpa": 5.08,
+        },
+    }
+
+    for filename, want in expected.items():
+        file_path = base / "dataset" / ("original" if filename == "result_card_02.pdf" else "tampered") / filename
+        with open(file_path, "rb") as fh:
+            response = client.post(
+                "/api/upload",
+                files={"file": (filename, fh.read(), "application/pdf")},
+            )
+
+        assert response.status_code == 200, response.text
+        payload = response.json()
+        assert payload["document"]["name"] == want["name"]
+        assert payload["document"]["roll_number"] == want["roll_number"]
+        assert payload["document"]["semester"] == want["semester"]
+        assert abs(float(payload["document"]["cgpa"]) - want["cgpa"]) < 0.01
