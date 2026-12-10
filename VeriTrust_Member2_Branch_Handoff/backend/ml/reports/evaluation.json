@@ -1,0 +1,115 @@
+{
+  "seed": 42,
+  "documents": 50,
+  "groups": 50,
+  "train_size": 40,
+  "test_size": 10,
+  "train_labels": [
+    24,
+    16
+  ],
+  "test_labels": [
+    6,
+    4
+  ],
+  "candidates": {
+    "random_forest": {
+      "cv_f1": [
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ],
+      "mean_cv_f1": 1.0
+    },
+    "svm": {
+      "cv_f1": [
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ],
+      "mean_cv_f1": 1.0
+    },
+    "logistic_regression": {
+      "cv_f1": [
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ],
+      "mean_cv_f1": 1.0
+    }
+  },
+  "selected": "logistic_regression",
+  "held_out": {
+    "accuracy": 1.0,
+    "balanced_accuracy": 1.0,
+    "precision": 1.0,
+    "recall": 1.0,
+    "f1": 1.0,
+    "confusion_matrix": [
+      [
+        6,
+        0
+      ],
+      [
+        0,
+        4
+      ]
+    ]
+  },
+  "ablation_excluded": [
+    "drawings_per_page",
+    "objects_per_page",
+    "redactions_per_page",
+    "streams_per_page",
+    "white_fill_text_overlaps_per_page",
+    "white_fills_per_page"
+  ],
+  "ablation_cv": {
+    "random_forest": {
+      "cv_f1": [
+        0.5454545454545454,
+        0.6153846153846154,
+        0.6666666666666666,
+        0.0
+      ],
+      "mean_cv_f1": 0.45687645687645684
+    },
+    "svm": {
+      "cv_f1": [
+        0.5454545454545454,
+        0.6153846153846154,
+        0.6666666666666666,
+        0.0
+      ],
+      "mean_cv_f1": 0.45687645687645684
+    },
+    "logistic_regression": {
+      "cv_f1": [
+        0.3333333333333333,
+        0.6666666666666666,
+        0.5454545454545454,
+        0.0
+      ],
+      "mean_cv_f1": 0.38636363636363635
+    }
+  },
+  "feature_names": [
+    "objects_per_page",
+    "streams_per_page",
+    "white_fills_per_page",
+    "redactions_per_page",
+    "fonts_per_page",
+    "font_sizes_per_page",
+    "font_size_std",
+    "rare_style_fraction",
+    "overlapping_spans_per_page",
+    "white_fill_text_overlaps_per_page",
+    "images_per_page",
+    "drawings_per_page"
+  ],
+  "sklearn_version": "1.8.0",
+  "limitations": "Single template/editing workflow; ABC ID grouping does not establish independent editing methods. Ablation is exploratory; remaining features may still encode editing artifacts. Scores are not calibrated probabilities."
+}
