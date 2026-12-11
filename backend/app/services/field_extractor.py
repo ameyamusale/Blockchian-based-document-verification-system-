@@ -38,7 +38,10 @@ def clean_text(text):
 
 def extract_fields(rec_texts):
 
+    # Keep line-level OCR items for header fields, but tokenize them for the
+    # subject table because OCR engines may return a whole row as one item.
     texts = [clean_text(t) for t in rec_texts if clean_text(t)]
+    tokens = [token for item in texts for token in item.split() if token]
 
     data = {
         "name": None,
@@ -187,9 +190,9 @@ def extract_fields(rec_texts):
 
     i = 0
 
-    while i < len(texts):
+    while i < len(tokens):
 
-        text = texts[i]
+        text = tokens[i]
 
         # Subject code
         code_match = re.fullmatch(
@@ -210,7 +213,7 @@ def extract_fields(rec_texts):
         marks = None
 
         # Look at next few OCR tokens
-        window = texts[i + 1:i + 6]
+        window = tokens[i + 1:i + 8]
 
         # ----------------------------------------------
         # Find grade

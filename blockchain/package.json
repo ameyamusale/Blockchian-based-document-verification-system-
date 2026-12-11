@@ -1,16 +1,1 @@
-{
-  "name": "blockchain",
-  "version": "1.0.0",
-  "main": "index.js",
-  "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1"
-  },
-  "keywords": [],
-  "author": "",
-  "license": "ISC",
-  "description": "",
-  "devDependencies": {
-    "@nomicfoundation/hardhat-toolbox": "^5.0.0",
-    "hardhat": "^2.22.15"
-  }
-}
+{"private":true,"scripts":{"chain":"ganache --database.dbPath .chain --server.host 127.0.0.1","deploy":"node deploy.js"},"dependencies":{"ethers":"6.13.5","ganache":"7.9.2","solc":"0.8.28"}}

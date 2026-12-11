@@ -1,33 +1,17 @@
-<!DOCTYPE html>
-<html lang="en">
-  <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>VeriTrust AI</title>
-    <link rel="stylesheet" href="/static/styles.css" />
-  </head>
-  <body>
-    <div class="container">
-      <header class="topbar">
-        <div class="brand"><span>VeriTrust</span> AI</div>
-        <nav class="nav">
-          <a href="/">Home</a>
-          <a href="/upload">Upload</a>
-          <a href="/result">Result</a>
-          <a href="/details">Details</a>
-        </nav>
-      </header>
-
-      <main class="hero">
-        <section class="hero-card">
-          <h1>Verify <span>University</span> Documents</h1>
-          <p class="subtitle">OCR, document validation, and blockchain-backed verification combined in one workflow.</p>
-          <div class="button-row">
-            <a class="primary-btn" href="/upload">Upload Marksheet</a>
-            <a class="secondary-btn" href="/result">Verify Existing Document</a>
-          </div>
-        </section>
-      </main>
-    </div>
-  </body>
-</html>
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>VeriTrust · Document workspace</title><link rel="stylesheet" href="/static/dashboard.css"></head>
+<body><header><strong>VeriTrust</strong><nav aria-label="Workspace"><a href="#document">Verify</a><a href="#identity">Identity</a><a href="#history">Records</a></nav><span id="health">Connecting…</span></header>
+<main><h1>Document workspace</h1>
+<section id="document"><h2>Verify a document</h2><label for="pdf">Marksheet, PDF, image or text file · up to 10 MB</label>
+<input id="pdf" type="file" accept=".pdf,.png,.jpg,.jpeg,.bmp,.tiff,.txt,.csv">
+<div class="actions"><button id="analyze">Run verification</button><button id="register" class="secondary">Register on blockchain</button><button id="sign" class="secondary">Sign with camera</button></div>
+<p id="docHint">Sign in to register or sign a file.</p><p id="documentMessage" role="status"></p>
+<video id="preview" muted playsinline hidden></video></section>
+<section id="results" hidden><h2>Verification results</h2><p id="filename"></p><div class="grid"><article><h3>Document verdict</h3><div id="verdict"></div></article><article><h3>Blockchain registry</h3><div id="chain"></div></article><article><h3>PDF signature</h3><div id="crypto"></div></article><article><h3>Extracted details</h3><div id="fields"></div></article></div><div id="forensic"></div></section>
+<section><h2>Look up a registered hash</h2><label for="digest">SHA-256 hash</label><input id="digest" maxlength="64" autocomplete="off"><button id="search" class="secondary">Look up hash</button><p id="hashMessage" role="status"></p></section>
+<section id="identity"><h2>Account and signing identity</h2><p id="who">Signed out</p>
+<div id="credentials"><label for="email">Email</label><input id="email" type="email" autocomplete="username"><label for="password">Password · 10 or more characters</label><input id="password" type="password" autocomplete="current-password"><div class="actions"><button id="login">Log in</button><button id="signup" class="secondary">Create account</button></div></div>
+<div id="profile" hidden><p id="assets"></p><label><input id="consent" type="checkbox"> I consent to storing my encrypted face template for signing.</label><button id="enroll" class="secondary">Enroll my face</button>
+<p>Camera matching has no liveness detection. A photograph may pass.</p><label for="ink">Visible signature · PNG or JPEG</label><input id="ink" type="file" accept="image/png,image/jpeg"><div class="actions"><button id="save" class="secondary">Save signature</button><button id="logout" class="secondary">Log out</button></div></div><p id="accountMessage" role="status"></p></section>
+<section id="history"><h2>My document records</h2><button id="records" class="secondary">Refresh records</button><div id="recordList">Sign in to view your approvals and registrations.</div></section>
+</main><script src="/static/tampering.js"></script><script src="/static/dashboard.js"></script></body></html>

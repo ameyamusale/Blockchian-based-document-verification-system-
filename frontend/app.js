@@ -1,78 +1,6 @@
-function getStorage() {
-  const storage = {};
-
-  try {
-    storage.local = window.localStorage;
-  } catch (e) {
-    storage.local = null;
-  }
-
-  try {
-    storage.session = window.sessionStorage;
-  } catch (e) {
-    storage.session = null;
-  }
-
-  return storage;
-}
-
-function persistResult(result) {
-  const storage = getStorage();
-  const safeResult = JSON.stringify(result);
-  window.__veritrust_last_result = result;
-
-  try {
-    if (storage.local) storage.local.setItem('veritrust_result', safeResult);
-  } catch (e) {}
-
-  try {
-    if (storage.session) storage.session.setItem('veritrust_result', safeResult);
-  } catch (e) {}
-
-  try {
-    const url = new URL(window.location.href);
-    url.searchParams.set('result', encodeURIComponent(safeResult));
-    window.history.replaceState({}, '', url);
-  } catch (e) {}
-}
-
-function readStoredResult() {
-  const storage = getStorage();
-
-  try {
-    const params = new URLSearchParams(window.location.search);
-    const rawResult = params.get('result');
-    if (rawResult) {
-      const parsed = JSON.parse(decodeURIComponent(rawResult));
-      if (parsed && (parsed.document || parsed.name)) {
-        window.__veritrust_last_result = parsed;
-        return parsed;
-      }
-    }
-  } catch (e) {}
-
-  if (window.__veritrust_last_result && (window.__veritrust_last_result.document || window.__veritrust_last_result.name)) {
-    return window.__veritrust_last_result;
-  }
-
-  for (const key of ['local', 'session']) {
-    const store = storage[key];
-    if (!store) continue;
-
-    try {
-      const raw = store.getItem('veritrust_result');
-      if (!raw) continue;
-      const parsed = JSON.parse(raw);
-      if (parsed && parsed.document) return parsed;
-      if (parsed && parsed.name) return parsed;
-    } catch (e) {
-      continue;
-    }
-  }
-
-  return null;
-}
-
+function persistResult(result) { sessionStorage.setItem('veritrust_result', JSON.stringify(result)); }
+function readStoredResult() { return JSON.parse(sessionStorage.getItem('veritrust_result') || 'null'); }
+function escapeText(value) { return String(value).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
 function updateSelectedFileUI(fileInput) {
   const statusText = document.getElementById('file-status');
   const selectedBox = document.getElementById('selected-file-box');
@@ -156,12 +84,12 @@ function renderDetailsPage() {
   const doc = result.document || {};
   detailsBody.innerHTML = `
     <table class="info-table">
-      <tr><th>Student</th><td>${doc.name || 'N/A'}</td></tr>
-      <tr><th>Enrollment</th><td>${doc.roll_number || 'N/A'}</td></tr>
-      <tr><th>University</th><td>${doc.university || 'N/A'}</td></tr>
-      <tr><th>Semester</th><td>${doc.semester || 'N/A'}</td></tr>
-      <tr><th>CGPA</th><td>${doc.cgpa ?? 'N/A'}</td></tr>
-      <tr><th>Blockchain</th><td>${result.blockchain && result.blockchain.verified ? '✓ Registered and hash matched' : 'Not registered or hash mismatch'}</td></tr>
+      <tr><th>Student</th><td>${escapeText(doc.name || 'N/A')}</td></tr>
+      <tr><th>Enrollment</th><td>${escapeText(doc.roll_number || 'N/A')}</td></tr>
+      <tr><th>University</th><td>${escapeText(doc.university || 'N/A')}</td></tr>
+      <tr><th>Semester</th><td>${escapeText(doc.semester || 'N/A')}</td></tr>
+      <tr><th>CGPA</th><td>${escapeText(doc.cgpa ?? 'N/A')}</td></tr>
+      <tr><th>Blockchain</th><td>${!result.blockchain?.available ? 'Chain unavailable' : result.blockchain.verified ? '✓ Registered and hash matched' : 'Not registered or hash mismatch'}</td></tr>
       <tr><th>Hash</th><td style="word-break:break-all;">${result.hash || 'N/A'}</td></tr>
     </table>
   `;
@@ -193,7 +121,7 @@ async function submitUpload(form) {
     }
 
     persistResult(data);
-    const resultUrl = '/result?result=' + encodeURIComponent(JSON.stringify(data));
+    const resultUrl = '/result';
     window.location.href = resultUrl;
   } catch (error) {
     alert(error.message || 'Unable to verify this document right now.');
@@ -215,25 +143,6 @@ window.addEventListener('DOMContentLoaded', () => {
       event.preventDefault();
       submitUpload(uploadForm);
     });
-  }
-
-  const resultLink = document.getElementById('result-link');
-  const detailsLink = document.getElementById('details-link');
-
-  if (resultLink) {
-    const params = new URLSearchParams(window.location.search);
-    const currentResult = params.get('result');
-    if (currentResult) {
-      resultLink.href = '/result?result=' + currentResult;
-    }
-  }
-
-  if (detailsLink) {
-    const params = new URLSearchParams(window.location.search);
-    const currentResult = params.get('result');
-    if (currentResult) {
-      detailsLink.href = '/details?result=' + currentResult;
-    }
   }
 
   if (fileInput) updateSelectedFileUI(fileInput);

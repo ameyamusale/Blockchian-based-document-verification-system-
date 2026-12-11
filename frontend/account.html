@@ -1,0 +1,13 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>VeriTrust approvals</title><link rel="stylesheet" href="/static/styles.css">
+<main class="container"><nav><a href="/">Home</a> · <a href="/upload">OCR and AI verification</a></nav>
+<h1>Account and PDF signing</h1><section><h2>Account</h2>
+<label>Email <input id="email" type="email"></label> <label>Password (10+ characters) <input id="password" type="password"></label>
+<button id="signup">Sign up</button> <button id="login">Log in</button> <button id="me">My account</button> <button id="logout">Log out</button></section>
+<section><h2>Face and visible signature</h2><p>Camera matching has no liveness detection. A photo may pass. Use only your own face.</p>
+<label><input id="consent" type="checkbox"> I consent to storing my encrypted face template for signing.</label>
+<p><button id="enroll">Enroll from camera</button> <video id="preview" muted playsinline width="240"></video></p>
+<label>Signature image <input id="ink" type="file" accept="image/png,image/jpeg"></label> <button id="save">Save my signature</button></section>
+<section><h2>Document</h2><input id="pdf" type="file" accept="application/pdf">
+<button id="sign">Sign with camera</button> <button id="register">Register selected file</button> <button id="lookup">Check blockchain</button> <button id="verify">Verify PDF signature</button> <button id="records">My records</button>
+<p>Signing uses VeriTrust’s demo certificate. Select the downloaded signed PDF to register or verify its final bytes separately.</p></section>
+<pre id="status" aria-live="polite" style="white-space:pre-wrap"></pre></main><script src="/static/account.js"></script></html>

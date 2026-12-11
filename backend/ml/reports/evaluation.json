@@ -1,0 +1,28 @@
+{
+  "documents": 50,
+  "groups": 50,
+  "seed": 42,
+  "labels": [
+    "original",
+    "tampered"
+  ],
+  "grouped_5fold_confusion_matrix": [
+    [
+      30,
+      0
+    ],
+    [
+      0,
+      20
+    ]
+  ],
+  "fold_sizes": [
+    10,
+    10,
+    10,
+    10,
+    10
+  ],
+  "final_training_count": 50,
+  "limitations": "One document collection and editing workflow. These folds are not an external benchmark."
+}
