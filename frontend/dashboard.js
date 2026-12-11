@@ -51,7 +51,10 @@ function controls(){
   el('credentials').hidden=!!user;
   el('profile').hidden=!user;
   write('who',user?.email || 'Signed out');
-  write('assets',user ? [user.face_enrolled?'Face enrolled':'Face enrollment needed',user.signature_saved?'Signature saved':'Signature image needed'].join(' · ') : '');
+  write('assets',user ? [
+    user.face_enrolled?(user.face_photo_saved?'Face photo and template enrolled':'Face template enrolled'):'Face enrollment needed',
+    user.signature_saved?'Signature saved':'Signature image needed',
+  ].join(' · ') : '');
   write('docHint',user?'Signing requires a PDF, face enrollment and a saved signature. VeriTrust’s demo certificate signs the approved file.':'Sign in to register or sign a file.');
 }
 function clearAccount(){

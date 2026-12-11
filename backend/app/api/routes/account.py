@@ -74,7 +74,12 @@ def session(credentials: HTTPAuthorizationCredentials = Depends(bearer)):
 @router.get("/me")
 def me(s=Depends(session)):
     user = db().users.find_one({"_id":s["owner"]})
-    return {"email":user["email"],"face_enrolled":"face" in user,"signature_saved":"ink" in user}
+    return {
+        "email":user["email"],
+        "face_enrolled":"face" in user,
+        "face_photo_saved":"face_photo" in user,
+        "signature_saved":"ink" in user,
+    }
 
 @router.post("/logout")
 def logout(s=Depends(session)):
@@ -104,12 +109,24 @@ def embedding(data):
         raise HTTPException(422,"Capture exactly one face")
     return vectors[0].astype("<f8")
 
+def normalized_face_photo(data):
+    image=picture(data)
+    image.thumbnail((640,480))
+    out=io.BytesIO()
+    image.save(out,"JPEG",quality=85)
+    return out.getvalue()
+
 @router.post("/face")
 def enroll(file:UploadFile, consent:bool=Form(...),s=Depends(session)):
     if not consent:
         raise HTTPException(422,"Consent required")
-    template=cipher().encrypt(embedding(read(file,3000000)).tobytes())
-    db().users.update_one({"_id":s["owner"]},{"$set":{"face":template},"$inc":{"revision":1}})
+    data=read(file,3000000)
+    template=cipher().encrypt(embedding(data).tobytes())
+    photo=cipher().encrypt(normalized_face_photo(data))
+    db().users.update_one(
+        {"_id":s["owner"]},
+        {"$set":{"face":template,"face_photo":photo},"$inc":{"revision":1}},
+    )
     return {"enrolled":True}
 
 @router.post("/signature")

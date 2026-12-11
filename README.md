@@ -21,7 +21,7 @@ Install Python development headers matching your interpreter. dlib builds from s
 
 ## Demo
 1. Upload dataset/original/demo.pdf on the Upload page. Review the extracted fields, verdict and separate AI panel. Try dataset/tampered/demo-edited.pdf.
-2. Open Account & Signing. Sign up and log in. Consent to face enrollment, capture your own face, and upload a PNG/JPEG signature. The service encrypts both the template and normalized signature in MongoDB with ASSET_KEY. Camera frames are used in memory. Keep .env and private/ private.
+2. Open Account & Signing. Sign up and log in. Consent to face enrollment, capture your own face, and upload a PNG/JPEG signature. The service encrypts the normalized face photo, face template, and normalized signature in MongoDB with ASSET_KEY. Camera frames are used in memory. Keep .env and private/ private.
 3. Select the original PDF, register it and save its confirmed transaction reference. Check blockchain. Registering it again returns a duplicate error. Checking the edited file before registering it returns no match. The registrar address belongs to the server wallet. MongoDB records which account requested the action.
 4. Click Sign with camera. The server consumes a 60-second challenge tied to the account, asset revision and original SHA-256. A match stamps the last page and signs with VeriTrust’s locally generated certificate. Self-enrollment and camera matching do not establish civil identity or liveness. An image replay can pass.
 5. Select the downloaded PDF. Verify PDF signature checks the signature, complete-file coverage and local certificate. Register the signed PDF separately. My records shows only the current user’s registration and approval metadata.

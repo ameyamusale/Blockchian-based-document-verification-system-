@@ -46,6 +46,7 @@ def main():
     if len(sys.argv)==3:
         same,other=(Path(p).read_bytes() for p in sys.argv[1:])
         request("POST","face",headers=alice,files={"file":("face.jpg",same)},data={"consent":"true"})
+        assert request("GET","me",headers=alice).json()["face_photo_saved"]
         image=Image.new("RGB",(160,60),"white")
         ImageDraw.Draw(image).text((10,20),"Synthetic approval",fill="black")
         ink=io.BytesIO()
